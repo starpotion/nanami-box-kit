@@ -18,10 +18,9 @@
     '.em-out{width:100%;box-sizing:border-box;margin-top:10px;min-height:44px;font:12px/1.4 ui-monospace,Consolas,monospace;background:transparent;color:var(--text-primary,#eee);border:1px dashed #ff4fa3;border-radius:6px;padding:6px}' +
     '.em-bar a.on{background:#ff4fa3;color:#111}.em-ref{outline:2px dashed #4fc3ff!important;outline-offset:2px}' +
     '.em-g{position:absolute;pointer-events:none;z-index:98}' +
-    '.em-sl{overflow:hidden;max-height:0;opacity:0;transition:max-height .45s cubic-bezier(.2,.8,.2,1),opacity .3s}.em-sl.em-open{opacity:1}.em-boxon{outline:1px dashed #ff4fa3aa;outline-offset:4px}' +
+    '.em-sl{overflow:hidden;max-height:0;opacity:0;transition:max-height .45s cubic-bezier(.2,.8,.2,1),opacity .3s}.em-sl.em-open{opacity:1}' +
     '.em-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#ff4fa3;animation:emp 1.2s ease-in-out infinite}@keyframes emp{50%{opacity:.25;transform:scale(.7)}}' +
-    '.em-fl{position:absolute;pointer-events:none;z-index:98;box-sizing:border-box;border:3px solid #ff4fa3;border-radius:10px;animation:emf .9s ease-out 2 forwards}@keyframes emf{0%{opacity:.95;transform:scale(1)}100%{opacity:0;transform:scale(1.04)}}' +
-    '@media(prefers-reduced-motion:reduce){.em-sl{transition:none}.em-dot,.em-fl{animation:none}}' +
+    '@media(prefers-reduced-motion:reduce){.em-sl{transition:none}.em-dot{animation:none}}' +
     '.em-pn{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#4fc3ff;color:#111;font:700 11px/18px ui-monospace,monospace;text-align:center;z-index:99;pointer-events:none}.em-ni{width:100%;box-sizing:border-box;margin-top:6px;font:12px/1.4 ui-monospace,Consolas,monospace;background:transparent;color:var(--text-primary,#eee);border:1px solid #4fc3ff;border-radius:4px;padding:4px 6px}' +
     '.em-ap{display:none;margin:0 0 10px;padding:6px 8px;border:1px dashed #ff4fa3;border-radius:8px;font:12px/1.4 ui-monospace,Consolas,monospace;color:var(--text-primary,#eee)}.em-ap.on{display:block}.em-ap div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:3px 0}.em-ap b{color:#ff4fa3;min-width:92px}.em-ap a{cursor:pointer;min-width:14px;text-align:center;padding:2px 7px;border:1px solid #ff4fa3;border-radius:4px;color:#ff4fa3;text-decoration:none}.em-ap span{min-width:44px;text-align:center}.em-ap i{font-style:normal;font-size:10px;letter-spacing:.1em;text-transform:uppercase;opacity:.55;margin-left:6px}.em-ap s{text-decoration:none;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}.em-wd{min-width:80px}.em-ap a{box-sizing:border-box;height:24px;display:inline-flex;align-items:center;justify-content:center}' +
     '.em-h{position:absolute;width:14px;height:14px;border-radius:50%;background:#ff4fa3;border:2px solid #fff;cursor:nwse-resize;z-index:99;touch-action:none}'
@@ -36,14 +35,10 @@
     '<a data-a="l" title="Left edges">&#8676;</a><a data-a="c" title="Centres, side to side">&#8596;</a><a data-a="r" title="Right edges">&#8677;</a><a data-a="t" title="Top edges">&#10514;</a><a data-a="m" title="Middles, up and down">&#8597;</a><a data-a="b" title="Bottom edges">&#10515;</a></div></div>' +
     '<div class=em-gp><em>Notes</em><div class=em-rw><a class=em-nt title="Tap this, then tap a spot on the box to pin a comment there">&#128204; Pin</a></div></div>' +
     '<div class=em-gp><em>Animate</em><div class=em-rw><a class=em-rp title="Play every animation the strip has, one after another">&#9654; Play</a><a class=em-an title="Change duration, delay, wipe direction and order">&#9998; Edit</a></div></div></div>'
-  // Slide in (Rain, 2026-12-09): the panel grows open above the box (pushing it down), a pink flash rings the box, and Close slides it back up.
+  // Slide in (Rain, 2026-12-09): the panel grows open above the box (pushing it down), and Close slides it back up.
   var sl = document.createElement('div'); sl.className = 'em-sl'; sl.appendChild(bar); root.insertBefore(sl, root.firstChild)
-  box.classList.add('em-boxon')
   requestAnimationFrame(function () { requestAnimationFrame(function () {
     sl.classList.add('em-open'); sl.style.maxHeight = (sl.scrollHeight + 4) + 'px'
-    var r = box.getBoundingClientRect(), f = document.createElement('div'); f.className = 'em-fl'
-    f.style.cssText = 'left:' + (r.left + window.scrollX) + 'px;top:' + (r.top + window.scrollY + 0) + 'px;width:' + r.width + 'px;height:' + r.height + 'px'
-    document.body.appendChild(f); setTimeout(function () { f.remove() }, 1900)
     setTimeout(function () { sl.style.maxHeight = 'none' }, 500)
   }) })
   // Play Animations (Rain, 2026-12-06): put the box back as it was posted, then play every strip animation in turn
@@ -146,7 +141,6 @@
     bar.querySelector('.em-rs').click(); pick(null); dead = 1
     ;[out, h, grid].concat(pins).forEach(function (x) { if (x && x.parentNode) x.parentNode.removeChild(x) })
     box.querySelectorAll('.em-hov,.em-sel').forEach(function (x) { x.classList.remove('em-hov', 'em-sel') })
-    box.classList.remove('em-boxon')
     sl.style.maxHeight = sl.scrollHeight + 'px'; void sl.offsetHeight; sl.classList.remove('em-open'); sl.style.maxHeight = '0px'
     setTimeout(function () { if (sl.parentNode) sl.parentNode.removeChild(sl); if (css.parentNode) css.parentNode.removeChild(css); root.classList.remove('em-on'); root.removeAttribute('data-editbox') }, 480)
   }

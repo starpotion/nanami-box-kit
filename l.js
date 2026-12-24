@@ -43,7 +43,10 @@ async function open(sk) {
   sk.dataset.done = 1
   const msg = sk.previousElementSibling && sk.previousElementSibling.classList.contains('nkm') ? sk.previousElementSibling : null
   const key = new DataView(b64(sk.dataset.k).buffer)
+  // {@s@} and {@c@} stand for </script and <!-- (2026-12-20): the older <\/script escape looked like a JSON slip, so
+  // whoever retyped a box "fixed" it to </script, which ended this script early and showed {@..@} marks under the box.
   let src = sk.textContent.replace(/<\\\/script/gi, '</script').replace(/<\\!--/g, '<!--')
+    .replace(/\{@s@\}/g, '</' + 'script').replace(/\{@c@\}/g, '<' + '!--')
   const ids = [...new Set([...src.matchAll(/\{([%@])([a-z0-9]+)\1\}/g)].map(m => m[2]).filter(i => i !== 'm'))]
   const got = {}
   await Promise.all(ids.map(async id => {

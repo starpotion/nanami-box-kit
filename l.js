@@ -74,7 +74,7 @@ async function open(sk) {
   await Promise.all(Array.from({ length: Math.min(6, queue.length) }, async () => {
     while (queue.length) await get(queue.shift())
   }))
-  const html = toEsm(src).replace(/\{([%@])([a-z0-9]+)\1\}/g, (m, q, id) => id === 'm' ? (msg ? msg.innerHTML : '') : got[id])
+  const html = toEsm(src.replace(/\{([%@])([a-z0-9]+)\1\}/g, (m, q, id) => id === 'm' ? (msg ? msg.innerHTML : '') : got[id]))
   const t = document.createElement('template')
   t.innerHTML = html
   const scripts = [...t.content.querySelectorAll('script')]

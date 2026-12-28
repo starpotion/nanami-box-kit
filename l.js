@@ -49,10 +49,22 @@ async function open(sk) {
     .replace(/\{@s@\}/g, '</' + 'script').replace(/\{@c@\}/g, '<' + '!--')
   const ids = [...new Set([...src.matchAll(/\{([%@])([a-z0-9]+)\1\}/g)].map(m => m[2]).filter(i => i !== 'm'))]
   const got = {}
-  await Promise.all(ids.map(async id => {
-    const r = await fetch(`${base}c/${id}.bin`)
-    if (!r.ok) throw new Error(`piece ${id}: ${r.status}`)
-    got[id] = await text(unlock(key, await r.arrayBuffer()))
+  // 2026-12-28 (Rain: "Your box is broken"): jsDelivr sometimes answers a burst of ~40 requests with 403/429 for a few
+  // of them, and one refusal dropped the whole box to the plain message. Now at most 6 at a time, and each piece gets
+  // 5 tries with a growing wait before the box gives up.
+  const get = async id => {
+    for (let t = 0; ; t++) {
+      try {
+        const r = await fetch(`${base}c/${id}.bin`)
+        if (r.ok) return got[id] = await text(unlock(key, await r.arrayBuffer()))
+        if (t >= 4) throw new Error(`piece ${id}: ${r.status}`)
+      } catch (e) { if (t >= 4) throw e }
+      await new Promise(ok => setTimeout(ok, 400 * 2 ** t + Math.random() * 300))
+    }
+  }
+  const queue = ids.slice()
+  await Promise.all(Array.from({ length: Math.min(6, queue.length) }, async () => {
+    while (queue.length) await get(queue.shift())
   }))
   const html = src.replace(/\{([%@])([a-z0-9]+)\1\}/g, (m, q, id) => id === 'm' ? (msg ? msg.innerHTML : '') : got[id])
   const t = document.createElement('template')

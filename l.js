@@ -46,6 +46,7 @@ const ESM = `https://esm.sh/gh/starpotion/nanami-box-kit@${SHA}/`, JSD = `https:
 const toEsm = h => h
   .replace(/'https:\/\/cdn\.jsdelivr\.net\/gh\/starpotion\/nanami-box-kit@'(.{0,60}?)'\.bin'/g, "'https://esm.sh/gh/starpotion/nanami-box-kit@'$1'.bin?raw'")
   .replace(/https:\/\/cdn\.jsdelivr\.net\/gh\/starpotion\/nanami-box-kit@([0-9a-f]+\/[\w.\/-]+\.js)/g, 'https://esm.sh/gh/starpotion/nanami-box-kit@$1?raw')
+  .replace(/https:\/\/cdn\.jsdelivr\.net\/npm\//g, 'https://unpkg.com/')  // fonts: same npm files, no bot check
 async function open(sk) {
   if (sk.dataset.done) return
   sk.dataset.done = 1

@@ -38,6 +38,14 @@ async function text(bytes) {
 }
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0))
 const base = new URL('.', import.meta.url).href
+// 2026-12-28: cdn.jsdelivr.net began answering Rain's network (and the cloud) with a Cloudflare "Just a moment" page,
+// so every piece failed. esm.sh serves the same commit's files byte for byte (with ?raw); tries alternate esm.sh, jsDelivr.
+const SHA = (base.match(/nanami-box-kit@([0-9a-f]+)/) || [])[1]
+const ESM = `https://esm.sh/gh/starpotion/nanami-box-kit@${SHA}/`, JSD = `https://cdn.jsdelivr.net/gh/starpotion/nanami-box-kit@${SHA}/`
+// kit files named inside a box (the strip's s.js, face pictures) move to esm.sh too
+const toEsm = h => h
+  .replace(/'https:\/\/cdn\.jsdelivr\.net\/gh\/starpotion\/nanami-box-kit@'(.{0,60}?)'\.bin'/g, "'https://esm.sh/gh/starpotion/nanami-box-kit@'$1'.bin?raw'")
+  .replace(/https:\/\/cdn\.jsdelivr\.net\/gh\/starpotion\/nanami-box-kit@([0-9a-f]+\/[\w.\/-]+\.js)/g, 'https://esm.sh/gh/starpotion/nanami-box-kit@$1?raw')
 async function open(sk) {
   if (sk.dataset.done) return
   sk.dataset.done = 1
@@ -55,7 +63,7 @@ async function open(sk) {
   const get = async id => {
     for (let t = 0; ; t++) {
       try {
-        const r = await fetch(`${base}c/${id}.bin`)
+        const r = await fetch(t % 2 ? `${JSD}c/${id}.bin` : `${ESM}c/${id}.bin?raw`)
         if (r.ok) return got[id] = await text(unlock(key, await r.arrayBuffer()))
         if (t >= 4) throw new Error(`piece ${id}: ${r.status}`)
       } catch (e) { if (t >= 4) throw e }
@@ -66,7 +74,7 @@ async function open(sk) {
   await Promise.all(Array.from({ length: Math.min(6, queue.length) }, async () => {
     while (queue.length) await get(queue.shift())
   }))
-  const html = src.replace(/\{([%@])([a-z0-9]+)\1\}/g, (m, q, id) => id === 'm' ? (msg ? msg.innerHTML : '') : got[id])
+  const html = toEsm(src).replace(/\{([%@])([a-z0-9]+)\1\}/g, (m, q, id) => id === 'm' ? (msg ? msg.innerHTML : '') : got[id])
   const t = document.createElement('template')
   t.innerHTML = html
   const scripts = [...t.content.querySelectorAll('script')]

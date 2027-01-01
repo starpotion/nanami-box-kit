@@ -38,20 +38,44 @@ async function text(bytes) {
 }
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0))
 const base = new URL('.', import.meta.url).href
+// 2026-12-28: cdn.jsdelivr.net began answering Rain's network (and the cloud) with a Cloudflare "Just a moment" page,
+// so every piece failed. esm.sh serves the same commit's files byte for byte (with ?raw); tries alternate esm.sh, jsDelivr.
+const SHA = (base.match(/nanami-box-kit@([0-9a-f]+)/) || [])[1]
+const ESM = `https://esm.sh/gh/starpotion/nanami-box-kit@${SHA}/`, JSD = `https://cdn.jsdelivr.net/gh/starpotion/nanami-box-kit@${SHA}/`
+// kit files named inside a box (the strip's s.js, face pictures) move to esm.sh too
+const toEsm = h => h
+  .replace(/'https:\/\/cdn\.jsdelivr\.net\/gh\/starpotion\/nanami-box-kit@'(.{0,60}?)'\.bin'/g, "'https://esm.sh/gh/starpotion/nanami-box-kit@'$1'.bin?raw'")
+  .replace(/https:\/\/cdn\.jsdelivr\.net\/gh\/starpotion\/nanami-box-kit@([0-9a-f]+\/[\w.\/-]+\.js)/g, 'https://esm.sh/gh/starpotion/nanami-box-kit@$1?raw')
+  .replace(/https:\/\/cdn\.jsdelivr\.net\/npm\//g, 'https://unpkg.com/')  // fonts: same npm files, no bot check
 async function open(sk) {
   if (sk.dataset.done) return
   sk.dataset.done = 1
   const msg = sk.previousElementSibling && sk.previousElementSibling.classList.contains('nkm') ? sk.previousElementSibling : null
   const key = new DataView(b64(sk.dataset.k).buffer)
+  // {@s@} and {@c@} stand for </script and <!-- (2026-12-20): the older <\/script escape looked like a JSON slip, so
+  // whoever retyped a box "fixed" it to </script, which ended this script early and showed {@..@} marks under the box.
   let src = sk.textContent.replace(/<\\\/script/gi, '</script').replace(/<\\!--/g, '<!--')
+    .replace(/\{@s@\}/g, '</' + 'script').replace(/\{@c@\}/g, '<' + '!--')
   const ids = [...new Set([...src.matchAll(/\{([%@])([a-z0-9]+)\1\}/g)].map(m => m[2]).filter(i => i !== 'm'))]
   const got = {}
-  await Promise.all(ids.map(async id => {
-    const r = await fetch(`${base}c/${id}.bin`)
-    if (!r.ok) throw new Error(`piece ${id}: ${r.status}`)
-    got[id] = await text(unlock(key, await r.arrayBuffer()))
+  // 2026-12-28 (Rain: "Your box is broken"): jsDelivr sometimes answers a burst of ~40 requests with 403/429 for a few
+  // of them, and one refusal dropped the whole box to the plain message. Now at most 6 at a time, and each piece gets
+  // 5 tries with a growing wait before the box gives up.
+  const get = async id => {
+    for (let t = 0; ; t++) {
+      try {
+        const r = await fetch(t % 2 ? `${JSD}c/${id}.bin` : `${ESM}c/${id}.bin?raw`)
+        if (r.ok) return got[id] = await text(unlock(key, await r.arrayBuffer()))
+        if (t >= 4) throw new Error(`piece ${id}: ${r.status}`)
+      } catch (e) { if (t >= 4) throw e }
+      await new Promise(ok => setTimeout(ok, 400 * 2 ** t + Math.random() * 300))
+    }
+  }
+  const queue = ids.slice()
+  await Promise.all(Array.from({ length: Math.min(6, queue.length) }, async () => {
+    while (queue.length) await get(queue.shift())
   }))
-  const html = src.replace(/\{([%@])([a-z0-9]+)\1\}/g, (m, q, id) => id === 'm' ? (msg ? msg.innerHTML : '') : got[id])
+  const html = toEsm(src.replace(/\{([%@])([a-z0-9]+)\1\}/g, (m, q, id) => id === 'm' ? (msg ? msg.innerHTML : '') : got[id]))
   const t = document.createElement('template')
   t.innerHTML = html
   const scripts = [...t.content.querySelectorAll('script')]
